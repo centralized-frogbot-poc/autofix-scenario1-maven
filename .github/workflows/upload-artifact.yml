@@ -1,0 +1,35 @@
+name: Upload Artifact
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: jfrog/setup-jfrog-cli@v4
+        env:
+          JF_URL: https://z0xrayautofixjas3.jfrogdev.org
+          JF_ACCESS_TOKEN: ${{ secrets.JF_ACCESS_TOKEN }}
+
+      - name: Build jar
+        run: mvn -B -ntp package -DskipTests
+
+      - name: Upload jar to Artifactory
+        run: |
+          jf rt upload \
+            "target/autofix-scenario1-maven-jar-with-dependencies.jar" \
+            "autofix-demo-maven-local/com/example/autofix-scenario1-maven/1.0.0/autofix-scenario1-maven-1.0.0.jar" \
+            --build-name=autofix-scenario1-maven --build-number=${{ github.run_number }}
+
+      - name: Publish build info
+        run: jf rt build-publish autofix-scenario1-maven ${{ github.run_number }}
